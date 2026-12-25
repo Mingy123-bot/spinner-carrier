@@ -1,0 +1,70 @@
+# Carrier attachment for the FAST-Cogs 6-planet planetary fidget spinner (3mf deciphered below)
+# Reference spinner, all 24 DP (m = 25.4/24 = 1.0583 mm), measured off the 3mf meshes:
+#   frame  48T internal  teeth r 23.91..27.00       z 0..12   (fixed, held by hand)
+#   sun    24T external  teeth r 11.60..13.69, bore 24 splines r 8.56..10.00 (finger grip)
+#   planet 12T x 6  teeth r 5.25..6.80, flange r 7.34 at z 10..11,
+#           socket = 10-lobe spline r 2.05..3.05 through bore, centres r 19.05 at 30+60k deg
+#   reduction: ring fixed, sun in, planets' orbit out -> 1 + 48/24 = 3.000 : 1
+# This part drops on top: 6 pins into the planet sockets, centre boss in the sun's bore,
+# rim ring resting on the frame's top face. It turns with the planets' orbit (the output).
+units("mm")
+
+N    = 6
+C    = 19.05        # planet centre radius
+A0   = 30           # planet angular offset (deg)
+ZT   = 12.0         # spinner top face
+ZC0  = 12.0         # carrier underside = rests on the frame's top face
+ZC1  = 14.6         # carrier top face
+ZREL = 13.2         # relieved underside ceiling (0.6 over the sun, 1.2 over the planets)
+RB   = 8.30         # centre boss: inside the sun's bore (min r 8.56) -> 0.26 clearance
+BZ   = 6.0          # boss reaches 6 mm into the bore
+RHB  = 11.0         # hub
+RIN  = 20.0         # rim ring inner
+ROUT = 26.0         # rim ring outer (knurl crest)
+KN   = 48           # grip flutes
+PR   = 1.75         # pin radius (socket min r 2.05 -> 0.30 clearance)
+PZ   = 7.0          # pin tip depth
+PRF  = 7.0          # planet underside relief radius
+
+# ---------- reference spinner (simplified solids: fit checks + render only) ----------
+frame = extrude2d(circle2d(33.99, segs=96), 0, ZT)
+frame = frame | cut(cyl(23.91, ZT+1, z0=-0.5, segs=96))
+frame = frame | color(0.30, 0.33, 0.38)
+sun = extrude2d(circle2d(13.69, segs=96), 0, ZT)
+sun = sun | cut(cyl(8.56, ZT+1, z0=-0.5, segs=96))
+sun = sun | color(0.75, 0.76, 0.80)
+_ref = extrude2d(circle2d(6.80, segs=64), 0, ZT)
+_ref = _ref | add(extrude2d(circle2d(7.34, segs=64), 10.0, 11.0))
+_ref = _ref | cut(cyl(2.05, ZT+1, z0=-0.5, segs=64))
+_ref = _ref | color(0.83, 0.62, 0.22)
+planet0 = _ref | rot(0,0,A0)      | move(C*cos(A0*pi/180), C*sin(A0*pi/180), 0)
+planet1 = _ref | rot(0,0,A0+60)   | move(C*cos((A0+60)*pi/180), C*sin((A0+60)*pi/180), 0)
+planet2 = _ref | rot(0,0,A0+120)  | move(C*cos((A0+120)*pi/180), C*sin((A0+120)*pi/180), 0)
+planet3 = _ref | rot(0,0,A0+180)  | move(C*cos((A0+180)*pi/180), C*sin((A0+180)*pi/180), 0)
+planet4 = _ref | rot(0,0,A0+240)  | move(C*cos((A0+240)*pi/180), C*sin((A0+240)*pi/180), 0)
+planet5 = _ref | rot(0,0,A0+300)  | move(C*cos((A0+300)*pi/180), C*sin((A0+300)*pi/180), 0)
+
+# ---------- carrier (arms + pins at 0+60k locally; whole part rotated A0 at the end) ----------
+_kp = [((ROUT if k%2==0 else ROUT-1.0)*cos(k*pi/KN), (ROUT if k%2==0 else ROUT-1.0)*sin(k*pi/KN)) for k in range(2*KN)]
+carrier = extrude2d(_kp, ZC0, ZC1)
+carrier = carrier | cut(cyl(RIN, ZC1-ZC0+2, z0=ZC0-1, segs=128))
+carrier = carrier | add(cyl(RHB, ZC1-ZC0, z0=ZC0, segs=96))
+carrier = carrier | add(box(ROUT-RHB+2, 8.0, ZC1-ZC0, at=((RHB+ROUT)/2, 0, (ZC0+ZC1)/2)) | radial(N))
+carrier = carrier | add(cyl(RB, ZC1-BZ, z0=BZ, segs=96))
+carrier = carrier | cut(cyl(14.5, ZREL-ZC0+0.2, z0=ZC0-0.2, segs=96))
+carrier = carrier | cut(cyl(PRF, ZREL-ZC0+0.2, z0=ZC0-0.2, segs=64) | radial(N, r=C))
+carrier = carrier | cut(box(7.0, 3.0, 0.8, at=(15.0, 0, ZC1-0.4)))
+_pin = cone(1.05, PR, 1.0, z0=PZ, segs=32) | add(cyl(PR, ZC1-PZ-0.8, z0=PZ+0.9, segs=32))
+carrier = carrier | add(_pin | radial(N, r=C))
+carrier = carrier | rot(0,0,A0)
+carrier = carrier | color(0.86, 0.38, 0.14)
+
+# ---------- checks ----------
+clearance(carrier, frame)
+clearance(carrier, sun)
+clearance(carrier, planet0)
+clearance(carrier, planet1)
+clearance(carrier, planet2)
+clearance(carrier, planet3)
+clearance(carrier, planet4)
+clearance(carrier, planet5)
